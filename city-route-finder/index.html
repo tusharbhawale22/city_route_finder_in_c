@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>City Route Finder — Graph-Based Shortest Path Navigation System</title>
+    <style>
+        :root {
+            --teal-dark: #0a4e66;
+            --teal-main: #0d748c;
+            --teal-hover: #0a5f73;
+            --teal-tint: #eef9fc;
+            --teal-border: #68b2c4;
+            --orange-main: #b95304;
+            --orange-hover: #9e4502;
+            --orange-text: #c25700;
+            --bg-page: #f3f6f8;
+            --bg-card: #ffffff;
+            --bg-item: #f7f9fb;
+            --border-light: #e4e9ee;
+            --border-input: #d7dfe6;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --edge-default: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-dark);
+            line-height: 1.45;
+            min-height: 100vh;
+        }
+
+        /* Header Banner */
+        .topbar {
+            background: linear-gradient(135deg, var(--teal-dark) 0%, #0f6f8b 100%);
+            color: #ffffff;
+            padding: 16px 28px;
+            box-shadow: 0 2px 10px rgba(10, 78, 102, 0.18);
+        }
+
+        .topbar-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-subtitle {
+            font-size: 12.5px;
+            color: rgba(255, 255, 255, 0.84);
+            margin-top: 1px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #f8fafc;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #4ade80;
+            box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1120px;
+            margin: 26px auto 40px;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 20px 22px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 14px;
+        }
+
+        /* Stats Row */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .stat-card {
+            padding: 18px 22px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--teal-main);
+            line-height: 1.15;
+        }
+
+        .stat-label {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* Management Two-Column Grid */
+        .management-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .inline-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .road-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .select-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            font-size: 13.5px;
+            color: var(--text-dark);
+            background-color: #ffffff;
+            border: 1px solid var(--border-input);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--teal-main);
+            box-shadow: 0 0 0 3px rgba(13, 116, 140, 0.16);
+        }
+
+        .btn {
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background-color: var(--teal-main);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--teal-hover);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-orange {
+            background-color: var(--orange-main);
+            color: #ffffff;
+        }
+
+        .btn-orange:hover {
+            background-color: var(--orange-hover);
+        }
+
+        /* Item Lists */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 290px;
+            overflow-y: auto;
+        }
+
+        .list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background-color: var(--bg-item);
+            border: 1px solid #eaedf1;
+            border-radius: 8px;
+            font-size: 13.5px;
+        }
+
+        .city-id {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .road-distance {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--orange-text);
+        }
+
+        .feedback-msg {
+            font-size: 12.5px;
+            margin-bottom: 10px;
+            min-height: 18px;
+            color: #b91c1c;
+        }
+
+        .feedback-msg.success {
+            color: #0f766e;
+        }
+
+        .feedback-msg:empty {
+            display: none;
+        }
+
+        /* Graph Visualization Card */
+        .viz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .viz-header .card-title {
+            margin-bottom: 0;
+        }
+
+        .viz-legend {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .viz-canvas-wrap {
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            background-color: #ffffff;
+            padding: 8px;
+            overflow: hidden;
+        }
+
+        #graphSvg {
+            width: 100%;
+            height: auto;
+            display: block;
+            max-height: 430px;
+        }
+
+        .svg-edge-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            fill: #64748b;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            paint-order: stroke;
+            stroke: #ffffff;
+            stroke-width: 6px;
+            stroke-linejoin: round;
+            user-select: none;
+        }
+
+        .svg-edge-label.highlighted {
+            fill: var(--orange-text);
+            font-weight: 700;
+        }
+
+        .svg-node-label {
+            font-size: 13.5px;
+            font-weight: 700;
+            fill: #1e293b;
+            user-select: none;
+        }
+
+        /* Graph Algorithms Card */
+        .algo-row-route {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .arrow-sep {
+            color: var(--text-muted);
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .algo-result {
+            margin-top: 16px;
+            padding: 13px 16px;
+            border-radius: 8px;
+            background-color: var(--bg-item);
+            border: 1px solid var(--border-light);
+            font-size: 13.5px;
+            display: none;
+        }
+
+        .algo-result.visible {
+            display: block;
+        }
+
+        .algo-result.route-success {
+            background-color: #fff7ed;
+            border-color: #fed7aa;
+            color: #7c2d12;
+        }
+
+        .algo-result.error {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+
+        .result-heading {
+            font-weight: 700;
+            margin-right: 6px;
+        }
+
+        @media (max-width: 820px) {
+            .stats-grid,
+            .management-grid,
+            .algo-row-route {
+                grid-template-columns: 1fr;
+            }
+
+            .arrow-sep {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <circle cx="8" cy="8" r="3" stroke="white" stroke-width="2" />
+                        <circle cx="24" cy="24" r="3" stroke="white" stroke-width="2" />
+                        <path d="M11 8H20C22.2 8 24 9.8 24 12C24 14.2 22.2 16 20 16H12C9.8 16 8 17.8 8 20C8 22.2 9.8 24 12 24H21"
+                              stroke="white" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">City Route Finder</div>
+                    <div class="brand-subtitle">Graph-Based Shortest Path Navigation System</div>
+                </div>
+            </div>
+            <div class="status-pill">
+                <span class="status-dot"></span>
+                <span>Interactive mode (in-browser)</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Summary Metrics -->
+        <section class="stats-grid" aria-label="Graph Summary">
+            <div class="card stat-card">
+                <div class="stat-value" id="statCities">0</div>
+                <div class="stat-label">Total Cities</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value" id="statRoads">0</div>
+                <div class="stat-label">Total Roads</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-value">1</div>
+                <div class="stat-label">Algorithm (Dijkstra)</div>
+            </div>
+        </section>
+
+        <!-- City & Road Management -->
+        <section class="management-grid">
+            <!-- City Management -->
+            <div class="card">
+                <h2 class="card-title">City Management</h2>
+                <div class="inline-form">
+                    <input type="text" id="cityNameInput" placeholder="City name" maxlength="32" />
+                    <button type="button" class="btn btn-primary" id="addCityBtn">+ Add City</button>
+                </div>
+                <div id="cityFeedback" class="feedback-msg"></div>
+                <div id="cityList" class="item-list"></div>
+            </div>
+
+            <!-- Road Management -->
+            <div class="card">
+                <h2 class="card-title">Road Management</h2>
+                <div class="road-form">
+                    <div class="select-row">
+                        <select id="fromCitySelect"></select>
+                        <select id="toCitySelect"></select>
+                    </div>
+                    <input type="number" id="distanceInput" placeholder="Distance (km)" min="1" step="1" />
+                    <button type="button" class="btn btn-primary btn-full" id="connectRoadBtn">+ Connect Road</button>
+                </div>
+                <div id="roadFeedback" class="feedback-msg"></div>
+                <div id="roadList" class="item-list"></div>
+            </div>
+        </section>
+
+        <!-- Graph Visualization -->
+        <section class="card">
+            <div class="viz-header">
+                <h2 class="card-title">Graph Visualization</h2>
+                <span class="viz-legend">Dashed line = highlighted shortest route</span>
+            </div>
+            <div class="viz-canvas-wrap">
+                <svg id="graphSvg" viewBox="0 0 860 400" role="img" aria-label="City road network graph"></svg>
+            </div>
+        </section>
+
+        <!-- Graph Algorithms -->
+        <section class="card">
+            <h2 class="card-title">Graph Algorithms</h2>
+
+            <div class="algo-row-route">
+                <select id="sourceCitySelect"></select>
+                <span class="arrow-sep" aria-hidden="true">&rarr;</span>
+                <select id="destCitySelect"></select>
+                <button type="button" class="btn btn-orange" id="findRouteBtn">Find Shortest Route</button>
+            </div>
+
+            <div id="algoResult" class="algo-result" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <script>
+        /* Application state mirroring the C adjacency-matrix graph model. */
+        const state = {
+            cities: ["Pune", "Mumbai", "Satara", "Nashik", "Kolhapur"],
+            roads: [
+                { from: 0, to: 1, distance: 150 },
+                { from: 0, to: 2, distance: 110 },
+                { from: 1, to: 3, distance: 165 },
+                { from: 2, to: 4, distance: 180 },
+                { from: 3, to: 4, distance: 300 }
+            ],
+            highlightedPath: []
+        };
+
+        const els = {
+            statCities: document.getElementById("statCities"),
+            statRoads: document.getElementById("statRoads"),
+            cityNameInput: document.getElementById("cityNameInput"),
+            addCityBtn: document.getElementById("addCityBtn"),
+            cityFeedback: document.getElementById("cityFeedback"),
+            cityList: document.getElementById("cityList"),
+            fromCitySelect: document.getElementById("fromCitySelect"),
+            toCitySelect: document.getElementById("toCitySelect"),
+            distanceInput: document.getElementById("distanceInput"),
+            connectRoadBtn: document.getElementById("connectRoadBtn"),
+            roadFeedback: document.getElementById("roadFeedback"),
+            roadList: document.getElementById("roadList"),
+            graphSvg: document.getElementById("graphSvg"),
+            sourceCitySelect: document.getElementById("sourceCitySelect"),
+            destCitySelect: document.getElementById("destCitySelect"),
+            findRouteBtn: document.getElementById("findRouteBtn"),
+            algoResult: document.getElementById("algoResult")
+        };
+
+        /* Builds an adjacency matrix (0 = no direct road) from the current city and road lists. */
+        function buildAdjacencyMatrix() {
+            const n = state.cities.length;
+            const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+            for (const road of state.roads) {
+                matrix[road.from][road.to] = road.distance;
+                matrix[road.to][road.from] = road.distance;
+            }
+            return matrix;
+        }
+
+        function setFeedback(element, message, isSuccess) {
+            element.textContent = message;
+            element.className = isSuccess ? "feedback-msg success" : "feedback-msg";
+        }
+
+        function populateSelect(selectEl, placeholderText, previousValue) {
+            selectEl.innerHTML = "";
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = placeholderText;
+            selectEl.appendChild(placeholder);
+
+            state.cities.forEach((name, idx) => {
+                const option = document.createElement("option");
+                option.value = String(idx);
+                option.textContent = name;
+                selectEl.appendChild(option);
+            });
+
+            if (previousValue !== "" && Number(previousValue) < state.cities.length) {
+                selectEl.value = previousValue;
+            }
+        }
+
+        function renderListsAndStats() {
+            els.statCities.textContent = String(state.cities.length);
+            els.statRoads.textContent = String(state.roads.length);
+
+            /* Render city list */
+            els.cityList.innerHTML = "";
+            state.cities.forEach((name, idx) => {
+                const row = document.createElement("div");
+                row.className = "list-row";
+                row.innerHTML = `<span>${escapeHtml(name)}</span><span class="city-id">ID ${idx}</span>`;
+                els.cityList.appendChild(row);
+            });
+
+            /* Render road list */
+            els.roadList.innerHTML = "";
+            state.roads.forEach((road) => {
+                const row = document.createElement("div");
+                row.className = "list-row";
+                const fromName = escapeHtml(state.cities[road.from]);
+                const toName = escapeHtml(state.cities[road.to]);
+                row.innerHTML = `<span>${fromName} &mdash; ${toName}</span><span class="road-distance">${road.distance} km</span>`;
+                els.roadList.appendChild(row);
+            });
+
+            /* Refresh all city dropdowns while preserving current selections */
+            populateSelect(els.fromCitySelect, "From city", els.fromCitySelect.value);
+            populateSelect(els.toCitySelect, "To city", els.toCitySelect.value);
+            populateSelect(els.sourceCitySelect, "Source city", els.sourceCitySelect.value);
+            populateSelect(els.destCitySelect, "Destination city", els.destCitySelect.value);
+        }
+
+        function isEdgeInPath(u, v, path) {
+            for (let i = 0; i < path.length - 1; i++) {
+                if ((path[i] === u && path[i + 1] === v) || (path[i] === v && path[i + 1] === u)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function renderGraph() {
+            const svg = els.graphSvg;
+            svg.innerHTML = "";
+
+            const n = state.cities.length;
+            if (n === 0) {
+                return;
+            }
+
+            const width = 860;
+            const height = 400;
+            const cx = width / 2;
+            const cy = height / 2 + 6;
+            const rx = Math.min(195, 130 + n * 8);
+            const ry = 138;
+
+            /* Compute circular node coordinates starting at the top (-90 deg). */
+            const positions = state.cities.map((_, i) => {
+                const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+                return {
+                    x: cx + rx * Math.cos(angle),
+                    y: cy + ry * Math.sin(angle),
+                    angle
+                };
+            });
+
+            /* Draw edges first so nodes render cleanly on top. */
+            state.roads.forEach((road) => {
+                const p1 = positions[road.from];
+                const p2 = positions[road.to];
+                const highlighted = isEdgeInPath(road.from, road.to, state.highlightedPath);
+
+                const line = createSvgEl("line", {
+                    x1: p1.x,
+                    y1: p1.y,
+                    x2: p2.x,
+                    y2: p2.y,
+                    stroke: highlighted ? "#c25700" : "#94a3b8",
+                    "stroke-width": highlighted ? "3.5" : "2.2",
+                    "stroke-linecap": "round"
+                });
+                if (highlighted) {
+                    line.setAttribute("stroke-dasharray", "8 6");
+                }
+                svg.appendChild(line);
+
+                /* Position distance label slightly along the edge midpoint. */
+                const mx = (p1.x + p2.x) / 2;
+                const my = (p1.y + p2.y) / 2;
+                const label = createSvgEl("text", {
+                    x: mx,
+                    y: my,
+                    class: highlighted ? "svg-edge-label highlighted" : "svg-edge-label"
+                });
+                label.textContent = `${road.distance} km`;
+                svg.appendChild(label);
+            });
+
+            /* Draw city nodes and radial labels. */
+            state.cities.forEach((name, idx) => {
+                const pos = positions[idx];
+                const inRoute = state.highlightedPath.includes(idx);
+
+                if (inRoute) {
+                    const halo = createSvgEl("circle", {
+                        cx: pos.x,
+                        cy: pos.y,
+                        r: "23",
+                        fill: "none",
+                        stroke: "#c25700",
+                        "stroke-width": "2.5",
+                        "stroke-opacity": "0.45"
+                    });
+                    svg.appendChild(halo);
+                }
+
+                const circle = createSvgEl("circle", {
+                    cx: pos.x,
+                    cy: pos.y,
+                    r: "18",
+                    fill: inRoute ? "#c25700" : "#0d748c",
+                    stroke: "#ffffff",
+                    "stroke-width": "3"
+                });
+                svg.appendChild(circle);
+
+                /* Place label neatly above/below top & bottom nodes, or outside side nodes. */
+                const cosA = Math.cos(pos.angle);
+                const sinA = Math.sin(pos.angle);
+                let lx = pos.x;
+                let ly = pos.y;
+                let anchor = "middle";
+
+                if (Math.abs(sinA) > 0.25) {
+                    ly = pos.y + (sinA >= 0 ? 32 : -30);
+                } else {
+                    lx = pos.x + (cosA >= 0 ? 28 : -28);
+                    anchor = cosA >= 0 ? "start" : "end";
+                }
+
+                const text = createSvgEl("text", {
+                    x: lx,
+                    y: ly,
+                    "text-anchor": anchor,
+                    "dominant-baseline": "middle",
+                    class: "svg-node-label"
+                });
+                text.textContent = name;
+                svg.appendChild(text);
+            });
+        }
+
+        function createSvgEl(tag, attrs) {
+            const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+            for (const [key, val] of Object.entries(attrs)) {
+                el.setAttribute(key, String(val));
+            }
+            return el;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /* Dijkstra's algorithm on the adjacency matrix. */
+        function dijkstra(source, dest) {
+            const matrix = buildAdjacencyMatrix();
+            const n = state.cities.length;
+            const dist = Array(n).fill(Infinity);
+            const visited = Array(n).fill(false);
+            const parent = Array(n).fill(-1);
+
+            dist[source] = 0;
+
+            for (let step = 0; step < n; step++) {
+                let u = -1;
+                let minDist = Infinity;
+                for (let i = 0; i < n; i++) {
+                    if (!visited[i] && dist[i] < minDist) {
+                        minDist = dist[i];
+                        u = i;
+                    }
+                }
+
+                if (u === -1 || u === dest) {
+                    break;
+                }
+                visited[u] = true;
+
+                for (let v = 0; v < n; v++) {
+                    const weight = matrix[u][v];
+                    if (!visited[v] && weight > 0 && dist[u] + weight < dist[v]) {
+                        dist[v] = dist[u] + weight;
+                        parent[v] = u;
+                    }
+                }
+            }
+
+            if (dist[dest] === Infinity) {
+                return { found: false, distance: Infinity, path: [] };
+            }
+
+            const path = [];
+            for (let cur = dest; cur !== -1; cur = parent[cur]) {
+                path.push(cur);
+            }
+            path.reverse();
+
+            return { found: true, distance: dist[dest], path };
+        }
+
+        function showAlgoResult(typeClass, heading, bodyText) {
+            els.algoResult.className = `algo-result visible ${typeClass}`;
+            els.algoResult.innerHTML = `<span class="result-heading">${escapeHtml(heading)}</span>${escapeHtml(bodyText)}`;
+        }
+
+        /* Event Handlers */
+        els.addCityBtn.addEventListener("click", () => {
+            const rawName = els.cityNameInput.value.trim();
+            if (!rawName) {
+                setFeedback(els.cityFeedback, "Please enter a city name.", false);
+                return;
+            }
+            const exists = state.cities.some((c) => c.toLowerCase() === rawName.toLowerCase());
+            if (exists) {
+                setFeedback(els.cityFeedback, `"${rawName}" already exists.`, false);
+                return;
+            }
+
+            state.cities.push(rawName);
+            els.cityNameInput.value = "";
+            setFeedback(els.cityFeedback, `Added "${rawName}" (ID ${state.cities.length - 1}).`, true);
+            renderListsAndStats();
+            renderGraph();
+        });
+
+        els.cityNameInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                els.addCityBtn.click();
+            }
+        });
+
+        els.connectRoadBtn.addEventListener("click", () => {
+            const fromVal = els.fromCitySelect.value;
+            const toVal = els.toCitySelect.value;
+            const distVal = Number(els.distanceInput.value);
+
+            if (fromVal === "" || toVal === "") {
+                setFeedback(els.roadFeedback, "Please select both From city and To city.", false);
+                return;
+            }
+            const from = Number(fromVal);
+            const to = Number(toVal);
+            if (from === to) {
+                setFeedback(els.roadFeedback, "From city and To city must be different.", false);
+                return;
+            }
+            if (!Number.isInteger(distVal) || distVal <= 0) {
+                setFeedback(els.roadFeedback, "Please enter a positive whole number for distance (km).", false);
+                return;
+            }
+
+            const existing = state.roads.find(
+                (r) => (r.from === from && r.to === to) || (r.from === to && r.to === from)
+            );
+            if (existing) {
+                existing.distance = distVal;
+                setFeedback(
+                    els.roadFeedback,
+                    `Updated road ${state.cities[from]} — ${state.cities[to]} to ${distVal} km.`,
+                    true
+                );
+            } else {
+                state.roads.push({ from, to, distance: distVal });
+                setFeedback(
+                    els.roadFeedback,
+                    `Connected ${state.cities[from]} — ${state.cities[to]} (${distVal} km).`,
+                    true
+                );
+            }
+
+            els.distanceInput.value = "";
+            state.highlightedPath = [];
+            renderListsAndStats();
+            renderGraph();
+        });
+
+        els.findRouteBtn.addEventListener("click", () => {
+            const srcVal = els.sourceCitySelect.value;
+            const dstVal = els.destCitySelect.value;
+            if (srcVal === "" || dstVal === "") {
+                showAlgoResult("error", "Selection required:", "Please select both a source city and a destination city.");
+                return;
+            }
+
+            const src = Number(srcVal);
+            const dst = Number(dstVal);
+            const result = dijkstra(src, dst);
+
+            if (!result.found) {
+                state.highlightedPath = [];
+                renderGraph();
+                showAlgoResult("error", "No route exists:", `No road path connects ${state.cities[src]} and ${state.cities[dst]}.`);
+                return;
+            }
+
+            state.highlightedPath = result.path;
+            renderGraph();
+
+            const routeText = result.path.map((idx) => state.cities[idx]).join(" \u2192 ");
+            showAlgoResult("route-success", "Shortest Route:", `${routeText}, Total: ${result.distance} km`);
+        });
+
+        /* Initial render */
+        renderListsAndStats();
+        renderGraph();
+    </script>
+</body>
+</html>
